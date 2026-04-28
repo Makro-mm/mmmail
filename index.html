@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ป้าย MMMail</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #f4f6f9;
+  margin: 0;
+}
+
+.container {
+  max-width: 400px;
+  margin: auto;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+h2 {
+  text-align: center;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 5px 0;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #007bff;
+  color: white;
+}
+
+button:hover {
+  background: #0056b3;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  margin: 5px 0;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+}
+
+.list {
+  margin-top: 10px;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+
+    <h2>ป้าย MMMail</h2>
+
+    <!-- เลือกแผนก -->
+    <label>แผนก</label>
+    <select id="dept">
+      <option>Bakery</option>
+      <option>Cosmetic</option>
+      <option>Brand</option>
+      <option>Grocery</option>
+      <option>Wine</option>
+      <option>สุรา</option>
+      <option>Nonfood</option>
+      <option>กองกลาง</option>
+    </select>
+
+    <!-- เลือกขนาด -->
+    <label>ขนาดป้าย</label>
+    <select id="size">
+      <option>D1</option>
+      <option>D2</option>
+      <option>D3</option>
+      <option>A4</option>
+      <option>A5</option>
+      <option>S4</option>
+      <option>T1</option>
+    </select>
+
+    <!-- วันเมล์ -->
+    <label>วันเมล์</label>
+    <input type="date" id="mailDate">
+
+    <!-- input item -->
+    <label>Item</label>
+    <input type="number" id="item" placeholder="ไม่เกิน 6 หลัก">
+
+    <label>จำนวน</label>
+    <input type="number" id="qty" placeholder="จำนวนป้าย">
+
+    <button onclick="addItem()">➕ เพิ่มรายการ</button>
+
+    <div class="list" id="list"></div>
+
+    <button onclick="exportCSV()">📥 Export Excel</button>
+
+  </div>
+</div>
+
+<script>
+let items = [];
+
+// ตั้งค่า default = วันนี้
+document.getElementById("mailDate").valueAsDate = new Date();
+
+function addItem() {
+  let item = document.getElementById("item").value;
+  let qty = parseInt(document.getElementById("qty").value);
+  let size = document.getElementById("size").value;
+
+  if (!item || item.length > 6) {
+    alert("Item ต้องไม่เกิน 6 หลัก");
+    return;
+  }
+
+  if (!qty || qty <= 0) {
+    alert("กรุณาใส่จำนวน");
+    return;
+  }
+
+  let found = items.find(i => i.item === item && i.size === size);
+
+  if (found) {
+    let merge = confirm("Item ซ้ำ! รวมจำนวนไหม?");
+    if (merge) {
+      found.qty += qty;
+    } else {
+      return;
+    }
+  } else {
+    items.push({ item, qty, size });
+  }
+
+  renderList();
+
+  document.getElementById("item").value = "";
+  document.getElementById("qty").value = "";
+}
+
+function renderList() {
+  let html = "";
+  items.forEach(i => {
+    html += `${i.item} | ${i.size} | ${i.qty}<br>`;
+  });
+  document.getElementById("list").innerHTML = html;
+}
+
+function exportCSV() {
+  let date = document.getElementById("mailDate").value;
+  let size = document.getElementById("size").value;
+
+  if (!date) {
+    alert("เลือกวันเมล์ก่อน");
+    return;
+  }
+
+  let data = [];
+
+  items.forEach(i => {
+    if (size === "D2" || size === "D3") {
+      data.push([i.item, date]);
+    } else if (size === "T1") {
+      data.push([i.item, 1, date]);
+    } else {
+      data.push([i.item, 1, i.qty, date]);
+    }
+  });
+
+  let csv = data.map(r => r.join(",")).join("\n");
+
+  let blob = new Blob([csv], { type: "text/csv" });
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mmmail.csv";
+  a.click();
+}
+</script>
+
+</body>
+</html>
